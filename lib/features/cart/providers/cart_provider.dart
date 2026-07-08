@@ -1,5 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../catalog/data/product_model.dart';
+<<<<<<< HEAD
+=======
+import '../../favorite_lists/data/favorite_list_models.dart';
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
 
 class CartItem {
   final Product product;
@@ -40,6 +44,34 @@ class CartNotifier extends Notifier<List<CartItem>> {
     ];
   }
 
+<<<<<<< HEAD
+=======
+  void addFavoriteItems(List<FavoriteItem> favoriteItems) {
+    var newState = List<CartItem>.from(state);
+    for (final favItem in favoriteItems) {
+      final productId = favItem.productId ?? favItem.id;
+      final product = Product(
+        id: productId,
+        title: favItem.productName,
+        description: '',
+        price: favItem.price,
+        thumbnail: favItem.imageUrl ?? '',
+        category: favItem.category ?? '',
+      );
+
+      final index = newState.indexWhere((item) => item.product.id == product.id);
+      if (index == -1) {
+        newState.add(CartItem(product: product, quantity: favItem.quantity));
+      } else {
+        newState[index] = newState[index].copyWith(
+          quantity: newState[index].quantity + favItem.quantity,
+        );
+      }
+    }
+    state = newState;
+  }
+
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
   void decrementProduct(int productId) {
     state = [
       for (final item in state)

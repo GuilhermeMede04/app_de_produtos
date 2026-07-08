@@ -1,7 +1,12 @@
 import 'package:app_de_produtos/features/cart/presentation/cart_screen.dart';
 import 'package:app_de_produtos/features/cart/providers/cart_provider.dart';
 import 'package:app_de_produtos/features/home/providers/theme_provider.dart';
+<<<<<<< HEAD
 import 'package:app_de_produtos/features/shopping_list/presentation/shopping_list_screen.dart';
+=======
+import 'package:app_de_produtos/features/favorite_lists/presentation/favorite_lists_screen.dart';
+import 'package:app_de_produtos/features/favorite_lists/providers/favorite_list_repository_provider.dart';
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,7 +14,18 @@ import '../data/product_model.dart';
 import '../providers/catalog_providers.dart';
 
 class CatalogScreen extends ConsumerWidget {
+<<<<<<< HEAD
   const CatalogScreen({super.key});
+=======
+  final int? favoriteListId;
+  final String? favoriteListName;
+
+  const CatalogScreen({
+    super.key,
+    this.favoriteListId,
+    this.favoriteListName,
+  });
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,11 +51,19 @@ class CatalogScreen extends ConsumerWidget {
             icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
           ),
           IconButton(
+<<<<<<< HEAD
             tooltip: 'Minhas listas',
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ShoppingListScreen()),
+=======
+            tooltip: 'Minhas listas de favoritos',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const FavoriteListsScreen()),
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
               );
             },
             icon: const Icon(Icons.playlist_add_check_outlined),
@@ -72,6 +96,45 @@ class CatalogScreen extends ConsumerWidget {
       ),
       body: Column(
         children: [
+<<<<<<< HEAD
+=======
+          if (favoriteListId != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              color: Colors.lightBlue.shade50,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Selecionando produtos para:',
+                          style: GoogleFonts.poppins(fontSize: 12, color: Colors.black54),
+                        ),
+                        Text(
+                          favoriteListName ?? '',
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.lightBlue.shade800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.lightBlue.shade300,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Finalizar escolhas'),
+                  ),
+                ],
+              ),
+            ),
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
           _SearchBar(),
           _CategoryFilters(selectedCategory: selectedCategory),
           Expanded(
@@ -96,7 +159,14 @@ class CatalogScreen extends ConsumerWidget {
                   ),
                   itemCount: products.length,
                   itemBuilder: (context, index) {
+<<<<<<< HEAD
                     return _ProductCard(product: products[index]);
+=======
+                    return _ProductCard(
+                      product: products[index],
+                      favoriteListId: favoriteListId,
+                    );
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
                   },
                 );
               },
@@ -165,17 +235,32 @@ class _CategoryFilters extends ConsumerWidget {
 
 class _ProductCard extends ConsumerWidget {
   final Product product;
+<<<<<<< HEAD
 
   const _ProductCard({required this.product});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+=======
+  final int? favoriteListId;
+
+  const _ProductCard({
+    required this.product,
+    this.favoriteListId,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isSelectionMode = favoriteListId != null;
+
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
+<<<<<<< HEAD
             child: Image.network(
               product.thumbnail,
               fit: BoxFit.cover,
@@ -189,6 +274,76 @@ class _ProductCard extends ConsumerWidget {
                 alignment: Alignment.center,
                 child: const Icon(Icons.spa_outlined, size: 42),
               ),
+=======
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.network(
+                    product.thumbnail,
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                    },
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: const Color(0xFFE0F2FE),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.spa_outlined, size: 42),
+                    ),
+                  ),
+                ),
+                if (isSelectionMode)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.favorite, color: Colors.redAccent),
+                        onPressed: () async {
+                          try {
+                            final repo = ref.read(favoriteListRepositoryProvider);
+                            await repo.addItemToList(
+                              favoriteListId: favoriteListId!,
+                              productId: product.id,
+                              productName: product.title,
+                              price: product.price,
+                              imageUrl: product.thumbnail,
+                              category: product.category,
+                              quantity: 1,
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('${product.title} adicionado à lista.'),
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Erro ao adicionar à lista: $e'),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+>>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
             ),
           ),
           Padding(
