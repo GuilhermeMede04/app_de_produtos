@@ -22,7 +22,7 @@ class FavoriteListDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(favoriteListItemsProvider(listId));
-    final totalAsync = ref.watch(favoriteListTotalProvider(listId));
+    final total = ref.watch(favoriteListTotalProvider(listId));
     final repository = ref.watch(favoriteListRepositoryProvider);
 
     return Scaffold(
@@ -38,17 +38,7 @@ class FavoriteListDetailScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Adicionar produtos',
             icon: const Icon(Icons.add_shopping_cart_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CatalogScreen(
-                    favoriteListId: listId,
-                    favoriteListName: listName,
-                  ),
-                ),
-              );
-            },
+            onPressed: () => _openCatalog(context),
           ),
         ],
       ),
@@ -87,17 +77,7 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CatalogScreen(
-                              favoriteListId: listId,
-                              favoriteListName: listName,
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: () => _openCatalog(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.lightBlue.shade300,
                         foregroundColor: Colors.white,
@@ -131,24 +111,14 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: item.imageUrl != null
-                              ? Image.network(
+                          child: item.imageUrl == null || item.imageUrl!.isEmpty
+                              ? _ImageFallback()
+                              : Image.network(
                                   item.imageUrl!,
                                   width: 80,
                                   height: 80,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => Container(
-                                    width: 80,
-                                    height: 80,
-                                    color: Colors.lightBlue.shade50,
-                                    child: const Icon(Icons.spa_outlined, color: Colors.lightBlue),
-                                  ),
-                                )
-                              : Container(
-                                  width: 80,
-                                  height: 80,
-                                  color: Colors.lightBlue.shade50,
-                                  child: const Icon(Icons.spa_outlined, color: Colors.lightBlue),
+                                  errorBuilder: (_, _, _) => _ImageFallback(),
                                 ),
                         ),
                         const SizedBox(width: 16),
@@ -158,7 +128,11 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 item.productName,
-                                style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: Colors.black87,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -167,7 +141,11 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                               ),
                               Text(
                                 'Subtotal: R\$ ${subtotal.toStringAsFixed(2)}',
-                                style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.lightBlue.shade700),
+                                style: GoogleFonts.poppins(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: Colors.lightBlue.shade700,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               Row(
@@ -176,19 +154,19 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                                     padding: EdgeInsets.zero,
                                     constraints: const BoxConstraints(),
                                     icon: const Icon(Icons.remove_circle_outline, size: 20, color: Colors.black54),
-                                    onPressed: () async {
-                                      if (item.quantity > 1) {
-                                        try {
-                                          await repository.updateItemQuantity(item.id, item.quantity - 1);
-                                        } catch (e) {
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text('Erro ao atualizar quantidade: $e')),
-                                            );
-                                          }
-                                        }
-                                      }
-                                    },
+                                    onPressed: item.quantity <= 1
+                                        ? null
+                                        : () async {
+                                            try {
+                                              await repository.updateItemQuantity(item.id, item.quantity - 1);
+                                            } catch (e) {
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  SnackBar(content: Text('Erro ao atualizar quantidade: $e')),
+                                                );
+                                              }
+                                            }
+                                          },
                                   ),
                                   Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -256,8 +234,12 @@ class FavoriteListDetailScreen extends ConsumerWidget {
                             style: GoogleFonts.poppins(fontWeight: FontWeight.w500, fontSize: 16),
                           ),
                           Text(
-                            'R\$ ${totalAsync.toStringAsFixed(2)}',
-                            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 20, color: Colors.lightBlue.shade800),
+                            'R\$ ${total.toStringAsFixed(2)}',
+                            style: GoogleFonts.poppins(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                              color: Colors.lightBlue.shade800,
+                            ),
                           ),
                         ],
                       ),
@@ -288,6 +270,30 @@ class FavoriteListDetailScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+
+  void _openCatalog(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CatalogScreen(
+          favoriteListId: listId,
+          favoriteListName: listName,
+        ),
+      ),
+    );
+  }
+}
+
+class _ImageFallback extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 80,
+      height: 80,
+      color: Colors.lightBlue.shade50,
+      child: const Icon(Icons.spa_outlined, color: Colors.lightBlue),
     );
   }
 }

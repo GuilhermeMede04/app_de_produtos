@@ -10,6 +10,15 @@ import 'favorite_list_detail_screen.dart';
 class FavoriteListsScreen extends ConsumerWidget {
   const FavoriteListsScreen({super.key});
 
+  static const _iconTypes = [
+    'perfume',
+    'batom',
+    'hidratante',
+    'maquiagem',
+    'skincare',
+    'cabelo',
+  ];
+
   IconData _getIconData(String iconType) {
     switch (iconType.toLowerCase()) {
       case 'perfume':
@@ -33,23 +42,28 @@ class FavoriteListsScreen extends ConsumerWidget {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
-  void _showListDialog(BuildContext context, WidgetRef ref, [FavoriteList? list]) {
+  Future<void> _showListDialog(
+    BuildContext context,
+    WidgetRef ref, [
+    FavoriteList? list,
+  ]) async {
     final isEdit = list != null;
     final nameController = TextEditingController(text: list?.name ?? '');
     String selectedIconType = list?.iconType ?? 'skincare';
 
-    final allowedIconTypes = ['perfume', 'batom', 'hidratante', 'maquiagem', 'skincare', 'cabelo'];
-
-    showDialog(
+    await showDialog<void>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
               backgroundColor: Colors.white,
               title: Text(
-                isEdit ? 'Editar Lista' : 'Nova Lista de Favoritos',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.lightBlue.shade800),
+                isEdit ? 'Editar lista' : 'Nova lista de favoritos',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.lightBlue.shade800,
+                ),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -58,46 +72,44 @@ class FavoriteListsScreen extends ConsumerWidget {
                   children: [
                     TextField(
                       controller: nameController,
+                      autofocus: true,
                       decoration: const InputDecoration(
                         labelText: 'Nome da lista',
+                        hintText: 'Ex: Skincare da semana',
                         border: OutlineInputBorder(),
-                        focusedBorder: OutlineInputBorder(
-                          borderSide: BorderSide(color: Colors.lightBlue),
-                        ),
-                        hintText: 'Ex: Meus perfumes favoritos',
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Selecione o ícone/categoria:',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black87),
+                      'Ícone/categoria',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: allowedIconTypes.map((type) {
-                        final isSelected = selectedIconType == type;
+                      children: _iconTypes.map((type) {
+                        final selected = selectedIconType == type;
                         return ChoiceChip(
                           avatar: Icon(
                             _getIconData(type),
                             size: 16,
-                            color: isSelected ? Colors.lightBlue.shade800 : Colors.black54,
+                            color: selected ? Colors.lightBlue.shade800 : Colors.black54,
                           ),
                           label: Text(type),
-                          selected: isSelected,
+                          selected: selected,
                           selectedColor: Colors.lightBlue.shade50,
                           backgroundColor: Colors.grey.shade100,
                           labelStyle: TextStyle(
-                            color: isSelected ? Colors.lightBlue.shade800 : Colors.black87,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            color: selected ? Colors.lightBlue.shade800 : Colors.black87,
+                            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                           ),
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() {
-                                selectedIconType = type;
-                              });
-                            }
+                          onSelected: (value) {
+                            if (value) setState(() => selectedIconType = type);
                           },
                         );
                       }).toList(),
@@ -107,44 +119,43 @@ class FavoriteListsScreen extends ConsumerWidget {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancelar', style: TextStyle(color: Colors.grey.shade700)),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancelar'),
                 ),
                 ElevatedButton(
                   onPressed: () async {
                     final name = nameController.text.trim();
                     if (name.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('O nome da lista não pode ser vazio.')),
+                        const SnackBar(content: Text('O nome da lista não pode ficar vazio.')),
                       );
                       return;
                     }
 
                     try {
-                      final repo = ref.read(favoriteListRepositoryProvider);
+                      final repository = ref.read(favoriteListRepositoryProvider);
                       if (isEdit) {
-                        await repo.updateList(list.id, name: name, iconType: selectedIconType);
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Lista atualizada com sucesso!')),
-                          );
-                        }
-                      } else {
-                        await repo.createList(name, selectedIconType);
-                        if (context.mounted) {
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Lista criada com sucesso!')),
-                          );
-                        }
-                      }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Erro ao salvar lista: $e')),
+                        await repository.updateList(
+                          list.id,
+                          name: name,
+                          iconType: selectedIconType,
                         );
+                      } else {
+                        await repository.createList(name, selectedIconType);
                       }
+
+                      if (!context.mounted) return;
+                      Navigator.pop(dialogContext);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(isEdit ? 'Lista atualizada com sucesso.' : 'Lista criada com sucesso.'),
+                        ),
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Erro ao salvar lista: $error')),
+                      );
                     }
                   },
                   style: ElevatedButton.styleFrom(
@@ -161,40 +172,33 @@ class FavoriteListsScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, WidgetRef ref, FavoriteList list) {
-    showDialog(
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    FavoriteList list,
+  ) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: Colors.white,
           title: Text(
-            'Excluir Lista?',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold, color: Colors.red.shade800),
+            'Excluir lista?',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.bold,
+              color: Colors.red.shade800,
+            ),
           ),
-          content: Text('Tem certeza que deseja excluir a lista "${list.name}"? Todos os itens dela serão apagados.'),
+          content: Text(
+            'A lista "${list.name}" e todos os produtos dela serão apagados.',
+          ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Cancelar', style: TextStyle(color: Colors.grey.shade700)),
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
             ),
             ElevatedButton(
-              onPressed: () async {
-                try {
-                  await ref.read(favoriteListRepositoryProvider).deleteList(list.id);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Lista excluída com sucesso!')),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Erro ao excluir lista: $e')),
-                    );
-                  }
-                }
-              },
+              onPressed: () => Navigator.pop(dialogContext, true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.redAccent,
                 foregroundColor: Colors.white,
@@ -205,6 +209,21 @@ class FavoriteListsScreen extends ConsumerWidget {
         );
       },
     );
+
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(favoriteListRepositoryProvider).deleteList(list.id);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Lista excluída com sucesso.')),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erro ao excluir lista: $error')),
+      );
+    }
   }
 
   @override
@@ -215,21 +234,35 @@ class FavoriteListsScreen extends ConsumerWidget {
       backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
-          'Minhas Listas de Favoritos',
+          'Minhas listas de favoritos',
           style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.lightBlue.shade100,
         foregroundColor: Colors.black87,
+        actions: [
+          IconButton(
+            tooltip: 'Criar lista',
+            onPressed: () => _showListDialog(context, ref),
+            icon: const Icon(Icons.add),
+          ),
+        ],
       ),
       body: listsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(
+        error: (error, stack) => Center(
           child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Text(
-              'Erro ao carregar listas: $err',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(color: Colors.red, fontSize: 16),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                const SizedBox(height: 12),
+                Text(
+                  'Erro ao carregar listas: $error',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(color: Colors.red, fontSize: 15),
+                ),
+              ],
             ),
           ),
         ),
@@ -237,7 +270,7 @@ class FavoriteListsScreen extends ConsumerWidget {
           if (lists.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24.0),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -246,13 +279,23 @@ class FavoriteListsScreen extends ConsumerWidget {
                     Text(
                       'Nenhuma lista de favoritos criada ainda.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w500, color: Colors.grey),
+                      style: GoogleFonts.poppins(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Toque no botão abaixo para criar a sua primeira lista!',
+                      'Crie uma lista para salvar produtos do catálogo.',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      onPressed: () => _showListDialog(context, ref),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Criar primeira lista'),
                     ),
                   ],
                 ),
@@ -263,7 +306,7 @@ class FavoriteListsScreen extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(16),
             itemCount: lists.length,
-            separatorBuilder: (_, index) => const SizedBox(height: 12),
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final list = lists[index];
               return Card(
@@ -280,10 +323,14 @@ class FavoriteListsScreen extends ConsumerWidget {
                   ),
                   title: Text(
                     list.name,
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
+                    style: GoogleFonts.poppins(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Colors.black87,
+                    ),
                   ),
                   subtitle: Text(
-                    'Atualizado em: ${_formatDate(list.updatedAt)}',
+                    'Categoria: ${list.iconType} • Atualizada em ${_formatDate(list.updatedAt)}',
                     style: GoogleFonts.poppins(fontSize: 12, color: Colors.black54),
                   ),
                   onTap: () {
@@ -303,7 +350,7 @@ class FavoriteListsScreen extends ConsumerWidget {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.edit_outlined, color: Colors.blueAccent),
-                        tooltip: 'Editar nome/ícone',
+                        tooltip: 'Editar lista',
                         onPressed: () => _showListDialog(context, ref, list),
                       ),
                       IconButton(

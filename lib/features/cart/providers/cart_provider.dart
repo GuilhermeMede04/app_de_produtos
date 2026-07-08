@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../catalog/data/product_model.dart';
-<<<<<<< HEAD
-=======
 import '../../favorite_lists/data/favorite_list_models.dart';
->>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
 
 class CartItem {
   final Product product;
@@ -28,50 +26,38 @@ class CartNotifier extends Notifier<List<CartItem>> {
   @override
   List<CartItem> build() => const [];
 
-  void addProduct(Product product) {
+  void addProduct(Product product, {int quantity = 1}) {
+    final safeQuantity = quantity < 1 ? 1 : quantity;
     final index = state.indexWhere((item) => item.product.id == product.id);
+
     if (index == -1) {
-      state = [...state, CartItem(product: product, quantity: 1)];
+      state = [...state, CartItem(product: product, quantity: safeQuantity)];
       return;
     }
 
     state = [
       for (var i = 0; i < state.length; i++)
         if (i == index)
-          state[i].copyWith(quantity: state[i].quantity + 1)
+          state[i].copyWith(quantity: state[i].quantity + safeQuantity)
         else
           state[i],
     ];
   }
 
-<<<<<<< HEAD
-=======
   void addFavoriteItems(List<FavoriteItem> favoriteItems) {
-    var newState = List<CartItem>.from(state);
-    for (final favItem in favoriteItems) {
-      final productId = favItem.productId ?? favItem.id;
+    for (final item in favoriteItems) {
       final product = Product(
-        id: productId,
-        title: favItem.productName,
-        description: '',
-        price: favItem.price,
-        thumbnail: favItem.imageUrl ?? '',
-        category: favItem.category ?? '',
+        id: item.productId ?? item.id,
+        title: item.productName,
+        description: 'Produto importado da lista de favoritos',
+        price: item.price,
+        thumbnail: item.imageUrl ?? '',
+        category: item.category ?? 'favoritos',
       );
-
-      final index = newState.indexWhere((item) => item.product.id == product.id);
-      if (index == -1) {
-        newState.add(CartItem(product: product, quantity: favItem.quantity));
-      } else {
-        newState[index] = newState[index].copyWith(
-          quantity: newState[index].quantity + favItem.quantity,
-        );
-      }
+      addProduct(product, quantity: item.quantity);
     }
-    state = newState;
   }
 
->>>>>>> 90ee9a8 (feat: integra listas favoritas, catálogo e carrinho com CRUD completo)
   void decrementProduct(int productId) {
     state = [
       for (final item in state)
